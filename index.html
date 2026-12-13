@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room in the Record: adding to the archives of the Downtown Eastside</title>
+<meta name="description" content="A history of the single-room-occupancy hotels of Vancouver's Downtown Eastside, told on a 3D map, with an AI-assisted way for the people who lived it to add what the archive left out. By Bridgette Kelly.">
+<meta property="og:title" content="Room in the Record">
+<meta property="og:description" content="Adding to the archives of Vancouver's Downtown Eastside: a map-based history of its single-room hotels, and a tool for adding what the record left out.">
+<meta property="og:image" content="docs/demo-narrative-poster.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1c1c1c;
+    --soft: #5c5c5c;
+    --faint: #8f8f8f;
+    --rule: #e2e2e2;
+    --paper: #ffffff;
+    --wash: #f5f4f2;
+    --red: #7a3b30;
+    --measure: 40rem;
+    --wide: 72rem;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Barlow", "DIN 2014", "Bahnschrift", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  img, video { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { color: var(--red); }
+
+  /* top bar */
+  .bar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.7rem clamp(1.25rem, 4vw, 3rem);
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.9rem;
+  }
+  .bar strong { font-weight: 600; white-space: nowrap; }
+  .bar nav { display: flex; gap: 1.4rem; overflow-x: auto; white-space: nowrap; }
+  .bar nav a { text-decoration: none; color: var(--soft); }
+  .bar nav a:hover { color: var(--ink); }
+  .bar nav a.tool { color: var(--red); font-weight: 500; }
+
+  /* hero */
+  .hero {
+    position: relative;
+    min-height: min(88vh, 54rem);
+    display: flex; align-items: center;
+    padding: 5rem clamp(1.25rem, 4vw, 3rem);
+    background: #ddd url("docs/collage/timeline/2-01-hastings-centre/04_item-cva-256-02-03-hastings-street_cva-256-02-03-edition.jpg") center 70% / cover no-repeat;
+  }
+  .hero::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(100deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.86) 38%, rgba(255,255,255,0.25) 75%, rgba(255,255,255,0.1) 100%);
+  }
+  .hero-inner { position: relative; max-width: 38rem; }
+  .eyebrow {
+    font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--soft);
+    margin: 0 0 1rem;
+  }
+  h1 { font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: 1.02; font-weight: 600; margin: 0 0 0.8rem; letter-spacing: -0.01em; }
+  .sub { font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 300; margin: 0 0 1.6rem; line-height: 1.3; }
+  .lede { margin: 0 0 2rem; max-width: 34rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  .btn {
+    display: inline-block; padding: 0.7rem 1.15rem; border: 1px solid var(--ink);
+    text-decoration: none; font-weight: 500; font-size: 1rem; background: var(--paper);
+  }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn:hover { background: var(--red); border-color: var(--red); color: #fff; }
+  .hero-credit { position: absolute; right: 1rem; bottom: 0.6rem; font-size: 0.72rem; color: #fff; text-shadow: 0 0 4px rgba(0,0,0,0.8); }
+
+  /* sections */
+  section { padding: clamp(3.5rem, 8vw, 6.5rem) clamp(1.25rem, 4vw, 3rem); border-top: 1px solid var(--rule); }
+  section.wash { background: var(--wash); }
+  .wrap { max-width: var(--wide); margin: 0 auto; }
+  .text { max-width: var(--measure); }
+  .num { font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); margin: 0 0 0.6rem; }
+  h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-weight: 400; line-height: 1.15; margin: 0 0 1.4rem; }
+  h3 { font-size: 1.2rem; font-weight: 600; margin: 0 0 0.3rem; line-height: 1.3; }
+  p { margin: 0 0 1.1rem; }
+  .big { font-size: clamp(1.3rem, 2.2vw, 1.6rem); line-height: 1.45; font-weight: 300; }
+
+  figure { margin: 2.5rem 0 0; }
+  figure > a { display: block; }
+  figure img, figure video { width: 100%; background: #fff; }
+  svg.inline { display: block; width: 100%; height: auto; }
+  figure.framed img, figure.framed video { border: 1px solid var(--rule); }
+  figcaption { font-size: 0.9rem; color: var(--soft); margin-top: 0.7rem; max-width: var(--measure); line-height: 1.5; }
+
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .split.even { grid-template-columns: 1fr 1fr; }
+  .split figure { margin: 0; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin: 2.2rem 0 0; padding: 0; list-style: none; }
+  .stats b { display: block; font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; line-height: 1; margin-bottom: 0.4rem; }
+  .stats li { font-size: 0.95rem; color: var(--soft); line-height: 1.4; }
+  .stats li.red b { color: var(--red); }
+
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.2rem, 3vw, 2.5rem); margin-top: 2.5rem; }
+  .three figure { margin: 0; }
+  .three img { aspect-ratio: 2 / 3; object-fit: cover; filter: grayscale(1); }
+  .three figcaption { color: var(--ink); font-size: 1rem; }
+  .three figcaption span { display: block; color: var(--soft); font-size: 0.92rem; margin-top: 0.2rem; }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; margin-top: 1.2rem; }
+  .grid3 figure { margin: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-top: 2.5rem; }
+  .grid2 figure { margin: 0; }
+
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.4rem; }
+  ol.steps li { counter-increment: s; font-size: 0.95rem; line-height: 1.45; color: var(--soft); border-top: 1px solid var(--ink); padding-top: 0.8rem; }
+  ol.steps li::before { content: counter(s); display: block; font-size: 0.8rem; letter-spacing: 0.14em; color: var(--faint); margin-bottom: 0.3rem; }
+  ol.steps b { display: block; color: var(--ink); font-weight: 600; font-size: 1.05rem; }
+
+  .cols { display: grid; gap: clamp(1.4rem, 3vw, 2.5rem); margin-top: 2rem; }
+  .cols.four { grid-template-columns: repeat(4, 1fr); }
+  .cols.three-c { grid-template-columns: repeat(3, 1fr); }
+  .cols > div { font-size: 1rem; line-height: 1.5; color: var(--soft); }
+  .cols > div::before { content: ""; display: block; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--ink); margin-bottom: 0.9rem; }
+  .cols.open > div::before { background: transparent; border: 1px solid var(--ink); }
+  .cols h3 { color: var(--ink); font-size: 1.08rem; }
+  .cols p { margin: 0; }
+  .label { font-size: 1.3rem; font-weight: 400; margin: 3rem 0 0; }
+
+  .note { font-size: 0.95rem; color: var(--soft); border-left: 2px solid var(--red); padding-left: 1rem; margin-top: 1.6rem; max-width: var(--measure); }
+
+  blockquote { margin: 0; max-width: 46rem; font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.3; font-weight: 300; }
+  blockquote footer { font-size: 0.95rem; color: var(--soft); margin-top: 1rem; font-weight: 400; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; margin-top: 1.5rem; }
+  th, td { text-align: left; padding: 0.55rem 0.8rem 0.55rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; white-space: nowrap; }
+  td { color: var(--soft); }
+
+  .site-foot { padding: 3rem clamp(1.25rem, 4vw, 3rem); border-top: 1px solid var(--rule); font-size: 0.88rem; color: var(--soft); }
+  .site-foot .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .site-foot p { margin: 0 0 0.6rem; }
+
+  @media (max-width: 860px) {
+    .split, .split.even, .site-foot .wrap { grid-template-columns: 1fr; }
+    .three, .grid3, .grid2 { grid-template-columns: 1fr; }
+    .three img { aspect-ratio: 4 / 3; }
+    ol.steps { grid-template-columns: 1fr 1fr; }
+    .cols.four, .cols.three-c { grid-template-columns: 1fr 1fr; }
+    .stats { grid-template-columns: 1fr; }
+    .bar nav a:not(.tool) { display: none; }
+    .hero::before { background: rgba(255,255,255,0.86); }
+    .scroll { overflow-x: auto; }
+    .scroll img { min-width: 46rem; }
+  }
+  @media (max-width: 520px) {
+    ol.steps, .cols.four, .cols.three-c { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <strong>Room in the Record</strong>
+  <nav aria-label="Sections">
+    <a href="#demo">Demo</a>
+    <a href="#rooms">The rooms</a>
+    <a href="#archives">The archive</a>
+    <a href="#map">The map</a>
+    <a href="#add">Adding to it</a>
+    <a href="#collective">Collective memory</a>
+    <a href="#bias">Bias</a>
+    <a class="tool" href="https://bridgettekelly07.github.io/sro_dtes_visualization/" target="_blank" rel="noopener">Open the tool ↗</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Bridgette Kelly · M.Arch Studio IV · 2026</p>
+    <h1>Room in the Record</h1>
+    <p class="sub">Adding to the archives of the Downtown Eastside</p>
+    <p class="lede">A history of the single-room hotels of Vancouver's Downtown Eastside, told on a map you can walk through, and a tool that lets the people who lived in those rooms add what the archive left out.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://bridgettekelly07.github.io/sro_dtes_visualization/" target="_blank" rel="noopener">Open the tool ↗</a>
+      <a class="btn" href="#demo">Watch the demo</a>
+      <a class="btn" href="https://github.com/bridgettekelly07/sro_dtes_visualization" target="_blank" rel="noopener">Source code ↗</a>
+    </div>
+  </div>
+  <span class="hero-credit">Hastings Street. City of Vancouver Archives, CVA 256-02.03</span>
+</div>
+
+<main>
+
+<section id="about">
+  <div class="wrap">
+    <div class="text">
+      <p class="num">The project in brief</p>
+      <p class="big">The title has two meanings: the single rooms of the Downtown Eastside, and making room in the archive for the people who lived in them.</p>
+      <p>Single-room-occupancy (SRO) hotels are the Downtown Eastside's oldest housing: a small room, a shared bathroom down the hall, and for many residents the last housing before the street. About half of those rooms have disappeared since 1970. We know the number because the City counted. What the count leaves out is almost everyone who lived there.</p>
+      <p>This project does two things. First, it gathers what the record does hold, 209 sources and 34 moments across seven chapters, and tells it on a 3D map of the district that redraws itself for each year. Second, it asks who can add what is missing, and offers a way to do it: a visitor adds a photograph, a document or a memory, an AI model reads it and proposes where and when it belongs, and the person decides.</p>
+    </div>
+  </div>
+</section>
+
+<section id="demo" class="wash">
+  <div class="wrap">
+    <p class="num">Demo video · 4:58</p>
+    <h2>The story on the map</h2>
+    <div class="text">
+      <p>The full walkthrough. Each card moves the map to its year and place, and the city is drawn as it stood then. The hotels are in red; everything else stays grey, so the rooms are always the subject. Every card opens to its sources and notes, including what is assumed.</p>
+    </div>
+    <figure class="framed">
+      <video controls preload="none" poster="docs/demo-narrative-poster.png">
+        <source src="docs/demo-narrative-small.mp4" type="video/mp4">
+        Your browser does not play this video. <a href="docs/demo-narrative-small.mp4">Download it</a>.
+      </video>
+      <figcaption>Recorded from the live tool. You can also <a href="https://bridgettekelly07.github.io/sro_dtes_visualization/" target="_blank" rel="noopener">try it yourself</a>; it runs in any desktop browser and needs no account.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="rooms">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="num">01</p>
+        <h2>The rooms</h2>
+        <p>In 1970 there were 13,412 single-room-occupancy rooms in Vancouver's downtown core. By 2023, 6,567 were left. Of those, 3,305 are still privately owned; the rest were bought by government and non-profits to be kept as housing.</p>
+        <p>Each is a room of about 150 square feet. This number is where the project starts. The question is how we know it, and what it leaves out.</p>
+      </div>
+      <figure>
+        <svg class="inline" role="img" aria-label="Line chart of SRO rooms in Vancouver, falling from 13,412 in 1970 to 3,305 privately owned rooms in 2023, with 6,567 rooms in total." xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 426.02 288">
+  
+  <defs>
+    <style>
+      .rc0, .rc1, .rc2 {
+        fill: #2b2b2b;
+      }
+
+      .rc3 {
+        font-family: 'DIN 2014', Barlow, 'Helvetica Neue', Arial, sans-serif; font-weight: 700;
+        font-size: 5.6px;
+      }
+
+      .rc3, .rc4 {
+        fill: #fff;
+      }
+
+      .rc3, .rc1, .rc2 {
+        isolation: isolate;
+      }
+
+      .rc5 {
+        stroke: #555;
+        stroke-dasharray: 3.4 3;
+        stroke-width: .1px;
+      }
+
+      .rc5, .rc6, .rc7, .rc8 {
+        fill: none;
+      }
+
+      .rc4 {
+        stroke-width: .6px;
+      }
+
+      .rc4, .rc6, .rc8 {
+        stroke: #8e4233;
+      }
+
+      .rc6 {
+        stroke-linejoin: round;
+      }
+
+      .rc6, .rc8 {
+        stroke-linecap: round;
+        stroke-width: .8px;
+      }
+
+      .rc7 {
+        stroke: #2b2b2b;
+        stroke-width: .4px;
+      }
+
+      .rc9 {
+        fill: #8e4233;
+      }
+
+      .rc1 {
+        font-family: 'DIN 2014', Barlow, 'Helvetica Neue', Arial, sans-serif; font-weight: 600;
+        font-size: 6.5px;
+      }
+
+      .rc2 {
+        font-family: 'DIN 2014', Barlow, 'Helvetica Neue', Arial, sans-serif; font-weight: 300;
+        font-size: 8px;
+      }
+
+      .rc8 {
+        stroke-dasharray: .1 2.6;
+      }
+    </style>
+  </defs>
+  <line class="rc5" x1="44.01" y1="214.6" x2="370.01" y2="214.6"/>
+  <line class="rc5" x1="44.01" y1="183.1" x2="370.01" y2="183.1"/>
+  <line class="rc5" x1="44.01" y1="151.7" x2="370.01" y2="151.7"/>
+  <line class="rc5" x1="44.01" y1="120.3" x2="370.01" y2="120.3"/>
+  <line class="rc5" x1="44.01" y1="88.9" x2="370.01" y2="88.9"/>
+  <line class="rc5" x1="44.01" y1="57.4" x2="370.01" y2="57.4"/>
+  <line class="rc5" x1="74.81" y1="57.4" x2="74.81" y2="246"/>
+  <line class="rc5" x1="105.51" y1="57.4" x2="105.51" y2="246"/>
+  <line class="rc5" x1="136.31" y1="57.4" x2="136.31" y2="246"/>
+  <line class="rc5" x1="167.01" y1="57.4" x2="167.01" y2="246"/>
+  <line class="rc5" x1="197.81" y1="57.4" x2="197.81" y2="246"/>
+  <line class="rc5" x1="228.51" y1="57.4" x2="228.51" y2="246"/>
+  <line class="rc5" x1="259.31" y1="57.4" x2="259.31" y2="246"/>
+  <line class="rc5" x1="290.01" y1="57.4" x2="290.01" y2="246"/>
+  <line class="rc5" x1="320.81" y1="57.4" x2="320.81" y2="246"/>
+  <line class="rc5" x1="351.51" y1="57.4" x2="351.51" y2="246"/>
+  <path class="rc7" d="M44.01,57.4v188.6h326"/>
+  <text class="rc2" transform="translate(34.17 246)"><tspan x="0" y="0">0</tspan></text>
+  <text class="rc2" transform="translate(21.21 186.6)"><tspan x="0" y="0">4,000</tspan></text>
+  <text class="rc2" transform="translate(21.21 123.8)"><tspan x="0" y="0">8,000</tspan></text>
+  <text class="rc2" transform="translate(17.37 60.9)"><tspan x="0" y="0">12,000</tspan></text>
+  <text class="rc2" transform="translate(41.33 258)"><tspan x="0" y="0">1970</tspan></text>
+  <text class="rc2" transform="translate(97.83 258)"><tspan x="0" y="0">1980</tspan></text>
+  <text class="rc2" transform="translate(159.33 258)"><tspan x="0" y="0">1990</tspan></text>
+  <text class="rc2" transform="translate(220.83 258)"><tspan x="0" y="0">2000</tspan></text>
+  <text class="rc2" transform="translate(282.33 258)"><tspan x="0" y="0">2010</tspan></text>
+  <text class="rc2" transform="translate(343.83 258)"><tspan x="0" y="0">2020</tspan></text>
+  <polyline class="rc6" points="44.01 35.2 50.21 39.5 56.31 44.7 62.51 48.5 68.61 57.8 74.81 70.6 80.91 78.8 87.11 80.1 93.21 80.8 99.41 86.4 105.51 92 111.71 95.2 117.81 104.4 124.01 107.6 130.11 107.8 136.31 111.1 142.41 116.2 148.61 115.7 154.71 115.5 160.91 115.8 167.01 118.6 173.21 121.5 179.31 122.5 185.51 123.9 191.61 124.5 197.81 127.2 203.91 127.5 210.11 127.8 216.21 134.5 222.41 139.9 228.51 142.1 234.71 145 240.81 143.1 247.01 144 253.11 148 259.31 147.6 265.41 148.4 271.61 150.6 277.71 160.5 283.91 169.3 290.01 176.8"/>
+  <polyline class="rc8" points="290.01 176.8 326.91 177.2 338.61 181.5 351.21 182.3 370.01 194.1"/>
+  <circle class="rc4" cx="326.91" cy="177.2" r="1.5"/>
+  <circle class="rc4" cx="338.61" cy="181.5" r="1.5"/>
+  <circle class="rc4" cx="351.21" cy="182.3" r="1.5"/>
+  <circle class="rc9" cx="44.01" cy="35.2" r="1.5"/>
+  <circle class="rc9" cx="370.01" cy="194.1" r="1.5"/>
+  <circle class="rc0" cx="370.01" cy="142.8" r="1.5"/>
+  <rect x="47.51" y="27.5" width="22" height="6.4"/>
+  <text class="rc3" transform="translate(50.24 32.8)"><tspan x="0" y="0">13,412</tspan></text>
+  <rect x="373.51" y="185.4" width="19" height="6.4"/>
+  <text class="rc3" transform="translate(376.25 190.7)"><tspan x="0" y="0">3,305</tspan></text>
+  <rect x="373.51" y="134.1" width="19" height="6.4"/>
+  <text class="rc3" transform="translate(376.25 139.4)"><tspan x="0" y="0">6,567</tspan></text>
+  <text class="rc1" transform="translate(373.51 130.8)"><tspan x="0" y="0">all SRO rooms</tspan></text>
+  <text class="rc1" transform="translate(373.51 203.1)"><tspan x="0" y="0">privately owned</tspan></text>
+</svg>
+        <figcaption>Privately owned SRO rooms, 1970 to 2023. The line is solid where the City counted every year and dotted where it has only occasional surveys.</figcaption>
+      </figure>
+    </div>
+    <ul class="stats">
+      <li><b>13,412</b>SRO rooms in the downtown core in 1970</li>
+      <li><b>6,567</b>rooms left in 2023, about half</li>
+      <li class="red"><b>3,305</b>of those still privately owned</li>
+    </ul>
+  </div>
+</section>
+
+<section id="sros">
+  <div class="wrap">
+    <div class="text">
+      <p class="num">02</p>
+      <h2>One room, three meanings</h2>
+      <p>The same room has meant different things to different people. Which meaning gets recorded depends on who was keeping the record.</p>
+    </div>
+    <div class="three">
+      <figure>
+        <img src="docs/collage/room-balmoral-1940s-a_cva-1184-3344.jpg" alt="A small furnished hotel room with a bed, a dresser and a curtained window." loading="lazy">
+        <figcaption><b>A home</b><span>A room at the Hotel Balmoral, 1940s. For the person living here, the SRO is a bed, a window and an address.</span></figcaption>
+      </figure>
+      <figure>
+        <img src="docs/collage/patricia-1917_cva-99-187.jpg" alt="A six-storey brick hotel on a street corner, with a sign reading Hotel Patricia." loading="lazy">
+        <figcaption><b>A property</b><span>The Hotel Patricia, 1917. For its owner and the city, the SRO is a building: an investment, a licence, a line in the tax roll.</span></figcaption>
+      </figure>
+      <figure>
+        <img src="docs/collage/stratford-fire-1969_cva-354-322.jpg" alt="Firefighters and ambulance staff bending over a stretcher in the street." loading="lazy">
+        <figcaption><b>A problem</b><span>The Stratford Hotel fire, 3 April 1969. For officials and the press, the SRO is a hazard to be inspected, regulated or closed.</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="archives" class="wash">
+  <div class="wrap">
+    <div class="split even">
+      <figure>
+        <img src="docs/collage/timeline/1-04-fire-rebuild/site_city-hall-tent-1886_lgn-1045.jpg" alt="A group of men in suits seated at a table in front of a tent with a sign reading City Hall, 1886." loading="lazy" style="filter:grayscale(1)">
+        <figcaption>Vancouver's first council after the fire of 1886, in front of a tent marked City Hall. The record begins with the people who were in a position to make one.</figcaption>
+      </figure>
+      <div>
+        <p class="num">03</p>
+        <h2>An archive is not a neutral record</h2>
+        <p>Someone decides what is collected, what is kept, how it is described and what is made public. Many people, stories and spaces never enter the record, and so they are left out of the history told from it.</p>
+        <p>This project is built from 209 sources. Most were made by officials, the press and owners. <strong>Seven are by residents.</strong> Of 48 photographs, 24 come from one collector.</p>
+        <p>So the archive counts the rooms but not the people who lived in them. This project maps what the record holds, and asks who can add what has been left out.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="timeline">
+  <div class="wrap">
+    <div class="text">
+      <p class="num">04</p>
+      <h2>The timeline</h2>
+      <p>This is the story as it was built: seven chapters and 34 cards, from before 1865 to today. The mill and the railway, the hotel boom, exclusion, the centre of the city moving west, the naming of the Downtown Eastside, compounding crises, speculation and loss. Every card rests on sources, checked one by one.</p>
+    </div>
+    <figure class="scroll">
+      <a href="docs/timeline-d2.svg"><img src="docs/timeline-d2.svg" alt="Timeline of seven chapters and 34 cards from 1860 to 2020, each card a dot or a dotted span at its years." loading="lazy"></a>
+    </figure>
+
+    <div class="text" style="margin-top:4rem">
+      <h2>Curating the archive</h2>
+      <p>The same timeline, with the words replaced by the photographs behind each card. Notice the density: thick in the early years, thin in the recent ones.</p>
+    </div>
+    <figure class="scroll">
+      <a href="docs/collage/timeline-archives.png"><img src="docs/collage/timeline-archives.png" alt="The timeline with small archival photographs beside each card. Early chapters have many photographs; later chapters have few or none." loading="lazy" width="2880" height="2160"></a>
+    </figure>
+    <div class="grid3">
+      <figure>
+        <a href="docs/collage/timeline-zoom-1.png"><img src="docs/collage/timeline-zoom-1.png" alt="Photographs for chapters 1 and 2." loading="lazy" width="2880" height="2160"></a>
+        <figcaption><b>Chapters 1 and 2.</b> The record is thick here: the mill, the fire, the first train, the hotels going up. These were photographed as progress, by people paid to record it.</figcaption>
+      </figure>
+      <figure>
+        <a href="docs/collage/timeline-zoom-2.png"><img src="docs/collage/timeline-zoom-2.png" alt="Photographs for chapters 3 and 4." loading="lazy" width="2880" height="2160"></a>
+        <figcaption><b>Chapters 3 and 4.</b> The 1907 riot, the head tax years, the removal of Japanese Canadians in 1942. These communities enter the record through the systems used against them.</figcaption>
+      </figure>
+      <figure>
+        <a href="docs/collage/timeline-zoom-3.png"><img src="docs/collage/timeline-zoom-3.png" alt="Photographs for chapters 5 to 7, with several cards left empty." loading="lazy" width="2880" height="2160"></a>
+        <figcaption><b>Chapters 5 to 7.</b> The years closest to us are the least pictured. The photographs exist, but they are under copyright or restricted. The gap is one of access as well as record.</figcaption>
+      </figure>
+    </div>
+    <p class="note">So the project needed a way to let the record grow.</p>
+  </div>
+</section>
+
+<section id="map" class="wash">
+  <div class="wrap">
+    <div class="text">
+      <p class="num">05</p>
+      <h2>The tool: an archive you can walk through</h2>
+      <p>The tool is a web page. A 3D model of the district sits beside a column of cards; as you read, the map travels to each card's year and place and redraws the land, streets, buildings and hotels as they stood then. Each card is tied to its sources.</p>
+      <p><a href="https://bridgettekelly07.github.io/sro_dtes_visualization/" target="_blank" rel="noopener"><strong>Open the tool ↗</strong></a></p>
+    </div>
+    <figure class="framed">
+      <a href="docs/deck-images/board/07a-card-and-map.jpg"><img src="docs/deck-images/board/07a-card-and-map.jpg" alt="Screenshot of the tool: a story card on the left and a grey 3D map of the district with SRO hotels in red." loading="lazy"></a>
+      <figcaption>A card and its map. The hotels of that year are in red.</figcaption>
+    </figure>
+    <div class="text">
+      <table>
+        <tr><th>Built with</th><td>Svelte 5, TypeScript and Tailwind CSS, with three.js for the map. The published site is static files: no server and no database.</td></tr>
+        <tr><th>Content</th><td>Seven chapters, 34 cards, 209 sources, and the geometry of the district for each period, built from historical maps and open data.</td></tr>
+        <tr><th>AI</th><td>Claude (Anthropic) reads what a visitor adds. It is called only from the development server, so on the public site additions are placed by hand.</td></tr>
+        <tr><th>Privacy</th><td>What a visitor adds stays in their own browser. A picture sent for reading is not stored.</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="add">
+  <div class="wrap">
+    <div class="text">
+      <p class="num">06</p>
+      <h2>Adding to the story</h2>
+      <p>A visitor adds one thing to the Downtown Eastside's story: an archival photograph, a map, a document, or words of their own. The AI reads it and proposes where it belongs. A person always decides.</p>
+    </div>
+    <figure>
+      <svg class="inline" role="img" aria-label="Diagram in three lanes, user, AI and project: the user adds something, the AI pulls out what it shows and proposes years, a place and a card, the project maps it, and the user decides." xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 750.94 403.2">
+  
+  <defs>
+    <style>
+      .lg0, .lg1, .lg2, .lg3, .lg4, .lg5 {
+        fill: #2b2b2b;
+      }
+
+      .lg1 {
+        font-size: 10px;
+      }
+
+      .lg1, .lg2, .lg6, .lg3, .lg7, .lg4, .lg8, .lg9, .lg5 {
+        isolation: isolate;
+      }
+
+      .lg1, .lg3, .lg8, .lg9 {
+        font-family: 'DIN 2014', Barlow, 'Helvetica Neue', Arial, sans-serif; font-weight: 400;
+      }
+
+      .lg10 {
+        stroke-width: .9px;
+      }
+
+      .lg10, .lg11 {
+        stroke-dasharray: .1 3;
+      }
+
+      .lg10, .lg11, .lg12, .lg13 {
+        stroke-linecap: round;
+      }
+
+      .lg10, .lg11, .lg12, .lg14 {
+        stroke: #2b2b2b;
+      }
+
+      .lg10, .lg12, .lg13 {
+        fill: none;
+      }
+
+      .lg11 {
+        stroke-width: 1.3px;
+      }
+
+      .lg11, .lg7, .lg14 {
+        fill: #fff;
+      }
+
+      .lg15 {
+        fill: #b9b9b4;
+      }
+
+      .lg2 {
+        font-size: 14px;
+      }
+
+      .lg2, .lg4 {
+        font-family: 'DIN 2014', Barlow, 'Helvetica Neue', Arial, sans-serif; font-weight: 600;
+      }
+
+      .lg12 {
+        stroke-width: 1.5px;
+      }
+
+      .lg12, .lg13 {
+        stroke-dasharray: .1 4;
+      }
+
+      .lg3 {
+        font-size: 11px;
+      }
+
+      .lg13 {
+        stroke: #8a8a86;
+        stroke-width: .5px;
+      }
+
+      .lg7, .lg5 {
+        font-family: 'DIN 2014', Barlow, 'Helvetica Neue', Arial, sans-serif; font-weight: 700;
+        font-size: 17px;
+      }
+
+      .lg14 {
+        stroke-width: 1.2px;
+      }
+
+      .lg4 {
+        font-size: 12px;
+      }
+
+      .lg8 {
+        letter-spacing: .18em;
+      }
+
+      .lg8, .lg9 {
+        fill: #8a8a86;
+        font-size: 9px;
+      }
+
+      .lg9 {
+        letter-spacing: .18em;
+      }
+    </style>
+  </defs>
+  <line class="lg13" x1="24.06" y1="153.1" x2="708.06" y2="153.1"/>
+  <line class="lg13" x1="24.06" y1="272.1" x2="708.06" y2="272.1"/>
+  <text class="lg8" transform="translate(24.06 95.1)"><tspan x="0" y="0">USER</tspan></text>
+  <text class="lg9" transform="translate(24.06 217.1)"><tspan x="0" y="0">THE AI</tspan></text>
+  <text class="lg9" transform="translate(24.06 333.1)"><tspan x="0" y="0">THE PROJECT</tspan></text>
+  <polyline class="lg12" points="94.06 92.1 224.06 214.1 354.06 214.1 470.06 330.1 584.06 92.1 678.06 92.1"/>
+  <polyline class="lg10" points="565.06 92.1 354.06 92.1 354.06 187.1"/>
+  <path class="lg0" d="M349.56,186.1h9l-4.5,8-4.5-8Z"/>
+  <circle class="lg0" cx="94.06" cy="92.1" r="17"/>
+  <text class="lg7" transform="translate(89.47 98.1)"><tspan x="0" y="0">1</tspan></text>
+  <text class="lg2" transform="translate(77.06 42.1)"><tspan x="0" y="0">you add</tspan></text>
+  <text class="lg3" transform="translate(77.06 57.1)"><tspan x="0" y="0">a photograph, map,</tspan></text>
+  <text class="lg3" transform="translate(77.06 69.6)"><tspan x="0" y="0">document or story</tspan></text>
+  <circle class="lg14" cx="224.06" cy="214.1" r="17"/>
+  <text class="lg5" transform="translate(219.47 220.1)"><tspan x="0" y="0">2</tspan></text>
+  <text class="lg2" transform="translate(207.06 256.1)"><tspan x="0" y="0">it pulls</tspan></text>
+  <text class="lg3" transform="translate(207.06 271.1)"><tspan x="0" y="0">signs, buildings</tspan></text>
+  <text class="lg3" transform="translate(207.06 283.6)"><tspan x="0" y="0">and record</tspan></text>
+  <circle class="lg14" cx="354.06" cy="214.1" r="17"/>
+  <text class="lg5" transform="translate(349.47 220.1)"><tspan x="0" y="0">3</tspan></text>
+  <text class="lg2" transform="translate(380.06 184.1)"><tspan x="0" y="0">it proposes</tspan></text>
+  <text class="lg3" transform="translate(380.06 199.1)"><tspan x="0" y="0">years, a place, a card,</tspan></text>
+  <text class="lg3" transform="translate(380.06 211.6)"><tspan x="0" y="0">its doubts</tspan></text>
+  <circle class="lg15" cx="470.06" cy="330.1" r="17"/>
+  <text class="lg7" transform="translate(465.47 336.1)"><tspan x="0" y="0">4</tspan></text>
+  <text class="lg2" transform="translate(498.06 328.1)"><tspan x="0" y="0">it is mapped</tspan></text>
+  <g class="lg6">
+    <path class="lg0" d="M498.16,343.1l2.64-7.59h.88l2.64,7.59h-1l-.58-1.74h-2.99l-.58,1.74h-1ZM500.05,340.5h2.4l-1.2-3.56-1.2,3.56Z"/>
+    <path class="lg0" d="M506.43,343.1h-.95v-7.59h.95v7.59Z"/>
+    <path class="lg0" d="M510.94,337.6h.88v.54c.27-.42.66-.63,1.47-.63,1.18,0,2,.62,2,2.16v3.43h-.88v-3.42c0-1.11-.61-1.35-1.25-1.35-.83,0-1.34.58-1.34,1.34v3.43h-.88v-5.5Z"/>
+    <path class="lg0" d="M518.5,339.92h1.31v-.64c0-.78-.36-.96-1.22-.96-.66,0-1.01.05-1.32.56l-.66-.46c.38-.64.95-.91,1.99-.91,1.4,0,2.09.45,2.09,1.77v3.82h-.88v-.54c-.31.51-.68.63-1.4.63-1.28,0-1.97-.63-1.97-1.69,0-1.19.85-1.57,2.06-1.57ZM519.81,340.67h-1.31c-.87,0-1.18.3-1.18.85,0,.62.44.86,1.09.86.81,0,1.4-.15,1.4-1.39v-.32Z"/>
+    <path class="lg0" d="M522.12,337.6h.88v.54c.24-.37.66-.63,1.37-.63s1.3.3,1.61.87c.38-.58.98-.87,1.65-.87,1.18,0,1.89.73,1.89,2.16v3.43h-.88v-3.42c0-1-.49-1.35-1.14-1.35-.7,0-1.23.56-1.23,1.34v3.43h-.88v-3.42c0-1-.5-1.35-1.14-1.35-.71,0-1.23.58-1.23,1.34v3.43h-.88v-5.5Z"/>
+    <path class="lg0" d="M534.95,342.26c-.39.67-.97.92-1.93.92-1.47,0-2.35-.96-2.35-2.49v-.73c0-1.56.74-2.46,2.18-2.46s2.18.89,2.18,2.46v.57h-3.48v.15c0,.95.45,1.69,1.41,1.69.71,0,1.08-.21,1.31-.62l.68.48ZM531.55,339.78h2.59c-.04-.92-.45-1.47-1.29-1.47s-1.24.56-1.3,1.47Z"/>
+    <path class="lg0" d="M539.4,338.89c-.3-.38-.61-.56-1.37-.56-.65,0-1.07.25-1.07.74,0,.63.55.81,1.28.87,1.04.08,1.98.37,1.98,1.64,0,.96-.65,1.62-2.07,1.62-1.12,0-1.71-.34-2.12-.91l.65-.46c.3.4.69.56,1.49.56.74,0,1.18-.29,1.18-.78,0-.59-.35-.8-1.42-.88-.92-.07-1.84-.44-1.84-1.64,0-.91.66-1.56,1.97-1.56.89,0,1.57.23,2,.91l-.66.46Z"/>
+    <path class="lg0" d="M543.7,337.6h.71v-1.21h.88v1.21h1.26v.79h-1.26v2.79c0,.76.09,1.08.83,1.08h.44v.84h-.47c-1.3,0-1.67-.55-1.67-1.69v-3.01h-.71v-.79Z"/>
+    <path class="lg0" d="M547.65,335.51h.88v2.63c.27-.42.66-.63,1.47-.63,1.18,0,2,.62,2,2.16v3.43h-.88v-3.42c0-1.11-.61-1.35-1.25-1.35-.83,0-1.34.58-1.34,1.34v3.43h-.88v-7.59Z"/>
+    <path class="lg0" d="M557.44,342.26c-.38.67-.97.92-1.93.92-1.47,0-2.35-.96-2.35-2.49v-.73c0-1.56.74-2.46,2.18-2.46s2.18.89,2.18,2.46v.57h-3.48v.15c0,.95.45,1.69,1.41,1.69.71,0,1.08-.21,1.31-.62l.68.48ZM554.04,339.78h2.58c-.04-.92-.45-1.47-1.29-1.47s-1.24.56-1.3,1.47Z"/>
+    <path class="lg0" d="M561.56,335.51h.88v5.68c0,.59.03,1.1.93,1.1v.81c-1.39,0-1.81-.55-1.81-1.69v-5.9Z"/>
+    <path class="lg0" d="M568.87,340.7c0,1.43-.7,2.49-2.29,2.49-1.46,0-2.29-.97-2.29-2.49v-.73c0-1.56.85-2.46,2.29-2.46s2.29.89,2.29,2.46v.73ZM567.99,340.7v-.73c0-1.05-.51-1.67-1.41-1.67s-1.41.64-1.41,1.67v.73c0,.95.4,1.69,1.41,1.69.94,0,1.41-.76,1.41-1.69Z"/>
+    <path class="lg0" d="M574.03,342.26c-.34.64-1.01.92-1.9.92-1.51,0-2.38-.97-2.38-2.49v-.73c0-1.56.89-2.46,2.38-2.46.83,0,1.51.3,1.9.86l-.69.48c-.24-.35-.71-.55-1.21-.55-.95,0-1.5.64-1.5,1.67v.73c0,.95.44,1.69,1.5,1.69.52,0,.99-.18,1.22-.62l.68.48Z"/>
+    <path class="lg0" d="M576.58,339.92h1.31v-.64c0-.78-.36-.96-1.22-.96-.66,0-1.01.05-1.32.56l-.66-.46c.39-.64.95-.91,1.99-.91,1.4,0,2.09.45,2.09,1.77v3.82h-.88v-.54c-.31.51-.68.63-1.4.63-1.28,0-1.97-.63-1.97-1.69,0-1.19.85-1.57,2.06-1.57ZM577.89,340.67h-1.31c-.87,0-1.18.3-1.18.85,0,.62.44.86,1.09.86.81,0,1.4-.15,1.4-1.39v-.32Z"/>
+    <path class="lg0" d="M579.72,337.6h.7v-1.21h.88v1.21h1.27v.79h-1.27v2.79c0,.76.09,1.08.83,1.08h.44v.84h-.47c-1.3,0-1.67-.55-1.67-1.69v-3.01h-.7v-.79Z"/>
+    <path class="lg0" d="M583.78,335.51h.99v.99h-.99v-.99ZM583.83,337.6h.88v5.5h-.88v-5.5Z"/>
+    <path class="lg0" d="M590.61,340.7c0,1.43-.7,2.49-2.29,2.49-1.46,0-2.29-.97-2.29-2.49v-.73c0-1.56.85-2.46,2.29-2.46s2.29.89,2.29,2.46v.73ZM589.73,340.7v-.73c0-1.05-.51-1.67-1.41-1.67s-1.41.64-1.41,1.67v.73c0,.95.4,1.69,1.41,1.69.93,0,1.41-.76,1.41-1.69Z"/>
+    <path class="lg0" d="M591.76,337.6h.88v.54c.27-.42.66-.63,1.47-.63,1.18,0,2,.62,2,2.16v3.43h-.88v-3.42c0-1.11-.61-1.35-1.25-1.35-.83,0-1.34.58-1.34,1.34v3.43h-.88v-5.5Z"/>
+    <path class="lg0" d="M598.55,338.66h-1.06v-1.06h1.06v1.06ZM598.55,343.97l-1.06.91v-2.84h1.06v1.93Z"/>
+    <path class="lg0" d="M498.29,350.8h.71v-1.21h.88v1.21h1.26v.79h-1.26v2.79c0,.76.09,1.08.83,1.08h.44v.84h-.47c-1.3,0-1.67-.55-1.67-1.69v-3.01h-.71v-.79Z"/>
+    <path class="lg0" d="M502.23,348.71h.88v2.63c.27-.42.66-.63,1.47-.63,1.18,0,2,.62,2,2.16v3.43h-.88v-3.42c0-1.11-.61-1.35-1.25-1.35-.83,0-1.34.58-1.34,1.34v3.43h-.88v-7.59Z"/>
+    <path class="lg0" d="M512.03,355.46c-.39.67-.97.92-1.93.92-1.47,0-2.35-.96-2.35-2.49v-.73c0-1.56.74-2.46,2.18-2.46s2.18.89,2.18,2.46v.57h-3.48v.15c0,.95.45,1.69,1.41,1.69.71,0,1.08-.21,1.31-.62l.68.48ZM508.63,352.98h2.59c-.04-.92-.45-1.47-1.29-1.47s-1.24.56-1.3,1.47Z"/>
+    <path class="lg0" d="M516.14,350.8h.88v.54c.24-.37.66-.63,1.36-.63s1.3.3,1.61.87c.38-.58.98-.87,1.65-.87,1.18,0,1.89.73,1.89,2.16v3.43h-.88v-3.42c0-1-.5-1.35-1.14-1.35-.71,0-1.23.56-1.23,1.34v3.43h-.88v-3.42c0-1-.49-1.35-1.14-1.35-.72,0-1.23.58-1.23,1.34v3.43h-.88v-5.5Z"/>
+    <path class="lg0" d="M526.74,353.12h1.31v-.64c0-.78-.36-.96-1.22-.96-.66,0-1.01.05-1.32.56l-.66-.46c.39-.64.95-.91,1.99-.91,1.4,0,2.09.45,2.09,1.77v3.82h-.88v-.54c-.31.51-.68.63-1.4.63-1.28,0-1.97-.63-1.97-1.69,0-1.19.85-1.57,2.06-1.57ZM528.05,353.87h-1.31c-.87,0-1.18.3-1.18.85,0,.62.44.86,1.09.86.81,0,1.4-.15,1.4-1.39v-.32Z"/>
+    <path class="lg0" d="M532.74,350.71c1.36,0,2.2.89,2.2,2.46v.73c0,1.43-.7,2.49-2.2,2.49-.73,0-1.2-.23-1.5-.64v2.64h-.88v-7.59h.88v.55c.3-.41.77-.64,1.5-.64ZM534.06,353.9v-.73c0-1.05-.51-1.67-1.41-1.67s-1.41.61-1.41,1.6v.8c0,.95.4,1.69,1.41,1.69.93,0,1.41-.76,1.41-1.69Z"/>
+    <path class="lg0" d="M539.06,350.8v-.4c0-1.14.37-1.69,1.67-1.69h.25v.84h-.22c-.74,0-.83.32-.83,1.08v.18h2.58v5.5h-.88v-4.71h-1.71v4.71h-.88v-4.71h-.71v-.79h.71Z"/>
+    <path class="lg0" d="M543.96,350.8h.88v.54c.27-.42.66-.63,1.47-.63,1.18,0,2,.62,2,2.16v3.43h-.88v-3.42c0-1.11-.61-1.35-1.25-1.35-.83,0-1.34.58-1.34,1.34v3.43h-.88v-5.5Z"/>
+    <path class="lg0" d="M553.16,348.71h.88v7.59h-.88v-.48c-.3.39-.77.57-1.5.57-1.5,0-2.2-1.06-2.2-2.49v-.73c0-1.57.84-2.46,2.2-2.46.73,0,1.2.23,1.5.64v-2.64ZM553.16,353.98v-.8c0-1.03-.51-1.67-1.41-1.67s-1.41.63-1.41,1.67v.73c0,.94.47,1.69,1.41,1.69s1.41-.7,1.41-1.62Z"/>
+    <path class="lg0" d="M558.57,352.09c-.3-.38-.6-.56-1.36-.56-.65,0-1.07.25-1.07.74,0,.63.55.81,1.28.87,1.03.08,1.98.38,1.98,1.64,0,.96-.65,1.62-2.07,1.62-1.12,0-1.71-.34-2.12-.91l.65-.46c.3.4.69.56,1.49.56.74,0,1.18-.29,1.18-.78,0-.59-.35-.8-1.42-.88-.92-.07-1.84-.44-1.84-1.64,0-.91.66-1.56,1.97-1.56.89,0,1.57.23,2,.91l-.66.46Z"/>
+    <path class="lg0" d="M562.87,350.8h.71v-1.21h.88v1.21h1.26v.79h-1.26v2.79c0,.76.09,1.08.83,1.08h.44v.84h-.47c-1.3,0-1.67-.55-1.67-1.69v-3.01h-.71v-.79Z"/>
+    <path class="lg0" d="M566.82,348.71h.88v2.63c.27-.42.66-.63,1.47-.63,1.18,0,2,.62,2,2.16v3.43h-.88v-3.42c0-1.11-.61-1.35-1.25-1.35-.83,0-1.34.58-1.34,1.34v3.43h-.88v-7.59Z"/>
+    <path class="lg0" d="M576.61,355.46c-.39.67-.97.92-1.93.92-1.47,0-2.35-.96-2.35-2.49v-.73c0-1.56.74-2.46,2.18-2.46s2.18.89,2.18,2.46v.57h-3.48v.15c0,.95.45,1.69,1.41,1.69.71,0,1.08-.21,1.31-.62l.68.48ZM573.21,352.98h2.59c-.04-.92-.45-1.47-1.29-1.47s-1.24.56-1.3,1.47Z"/>
+    <path class="lg0" d="M584.14,350.8h.88v5.39c0,1.53-.88,2.27-2.35,2.27-.96,0-1.54-.25-1.93-.92l.68-.48c.23.41.59.62,1.31.62.96,0,1.41-.53,1.41-1.47v-.37c-.3.39-.77.57-1.5.57-1.5,0-2.2-1.06-2.2-2.49v-.73c0-1.57.84-2.46,2.2-2.46.73,0,1.2.23,1.5.64v-.55ZM584.14,353.9v-.73c0-1.03-.51-1.67-1.41-1.67s-1.41.63-1.41,1.67v.73c0,.94.47,1.69,1.41,1.69,1.01,0,1.41-.75,1.41-1.69Z"/>
+    <path class="lg0" d="M590.45,355.46c-.39.67-.97.92-1.92.92-1.47,0-2.36-.96-2.36-2.49v-.73c0-1.56.74-2.46,2.18-2.46s2.18.89,2.18,2.46v.57h-3.48v.15c0,.95.45,1.69,1.41,1.69.71,0,1.08-.21,1.31-.62l.68.48ZM587.06,352.98h2.59c-.04-.92-.45-1.47-1.29-1.47s-1.24.56-1.3,1.47Z"/>
+    <path class="lg0" d="M596.12,353.9c0,1.43-.71,2.49-2.29,2.49-1.46,0-2.29-.97-2.29-2.49v-.73c0-1.56.85-2.46,2.29-2.46s2.29.89,2.29,2.46v.73ZM595.24,353.9v-.73c0-1.05-.51-1.67-1.41-1.67s-1.41.64-1.41,1.67v.73c0,.95.4,1.69,1.41,1.69.94,0,1.41-.76,1.41-1.69Z"/>
+    <path class="lg0" d="M597.27,348.71h.88v5.68c0,.59.03,1.1.93,1.1v.81c-1.39,0-1.81-.55-1.81-1.69v-5.9Z"/>
+    <path class="lg0" d="M604.59,353.9c0,1.43-.7,2.49-2.29,2.49-1.46,0-2.29-.97-2.29-2.49v-.73c0-1.56.85-2.46,2.29-2.46s2.29.89,2.29,2.46v.73ZM603.71,353.9v-.73c0-1.05-.51-1.67-1.41-1.67s-1.41.64-1.41,1.67v.73c0,.95.4,1.69,1.41,1.69.93,0,1.41-.76,1.41-1.69Z"/>
+    <path class="lg0" d="M609.75,355.46c-.34.64-1.01.92-1.9.92-1.51,0-2.38-.97-2.38-2.49v-.73c0-1.56.89-2.46,2.38-2.46.83,0,1.51.3,1.9.86l-.69.48c-.24-.35-.71-.55-1.21-.55-.95,0-1.5.64-1.5,1.67v.73c0,.95.44,1.69,1.5,1.69.52,0,.99-.18,1.22-.62l.68.48Z"/>
+    <path class="lg0" d="M612.3,353.12h1.31v-.64c0-.78-.36-.96-1.22-.96-.66,0-1.01.05-1.32.56l-.66-.46c.39-.64.95-.91,1.99-.91,1.4,0,2.09.45,2.09,1.77v3.82h-.88v-.54c-.31.51-.68.63-1.4.63-1.28,0-1.97-.63-1.97-1.69,0-1.19.85-1.57,2.06-1.57ZM613.61,353.87h-1.31c-.87,0-1.18.3-1.18.85,0,.62.44.86,1.09.86.81,0,1.4-.15,1.4-1.39v-.32Z"/>
+    <path class="lg0" d="M615.43,350.8h.7v-1.21h.88v1.21h1.27v.79h-1.27v2.79c0,.76.09,1.08.83,1.08h.44v.84h-.47c-1.3,0-1.67-.55-1.67-1.69v-3.01h-.7v-.79Z"/>
+    <path class="lg0" d="M619.49,348.71h.99v.99h-.99v-.99ZM619.55,350.8h.88v5.5h-.88v-5.5Z"/>
+    <path class="lg0" d="M626.32,353.9c0,1.43-.71,2.49-2.29,2.49-1.46,0-2.29-.97-2.29-2.49v-.73c0-1.56.85-2.46,2.29-2.46s2.29.89,2.29,2.46v.73ZM625.44,353.9v-.73c0-1.05-.51-1.67-1.41-1.67s-1.41.64-1.41,1.67v.73c0,.95.4,1.69,1.41,1.69.94,0,1.41-.76,1.41-1.69Z"/>
+    <path class="lg0" d="M627.48,350.8h.88v.54c.27-.42.66-.63,1.47-.63,1.18,0,2,.62,2,2.16v3.43h-.88v-3.42c0-1.11-.61-1.35-1.25-1.35-.83,0-1.34.58-1.34,1.34v3.43h-.88v-5.5Z"/>
+    <path class="lg0" d="M636.36,352.09c-.3-.38-.61-.56-1.36-.56-.65,0-1.07.25-1.07.74,0,.63.55.81,1.28.87,1.03.08,1.98.38,1.98,1.64,0,.96-.65,1.62-2.07,1.62-1.12,0-1.71-.34-2.12-.91l.65-.46c.3.4.69.56,1.48.56.74,0,1.18-.29,1.18-.78,0-.59-.35-.8-1.42-.88-.92-.07-1.84-.44-1.84-1.64,0-.91.66-1.56,1.97-1.56.89,0,1.57.23,2,.91l-.66.46Z"/>
+  </g>
+  <circle class="lg0" cx="584.06" cy="92.1" r="17"/>
+  <text class="lg7" transform="translate(579.47 98.1)"><tspan x="0" y="0">5</tspan></text>
+  <text class="lg2" transform="translate(545.08 52.75)"><tspan x="0" y="0">you decide</tspan></text>
+  <text class="lg1" transform="translate(545.08 67.75)"><tspan x="0" y="0">agree, or change it</tspan></text>
+  <circle class="lg11" cx="678.06" cy="92.1" r="19"/>
+  <circle class="lg0" cx="678.06" cy="92.1" r="6.5"/>
+  <text class="lg4" transform="translate(642.74 63.93)"><tspan x="0" y="0">added to map</tspan></text>
+</svg>
+    </figure>
+    <ol class="steps">
+      <li><b>You add</b>a photograph, a map, a document or a story.</li>
+      <li><b>The AI reads it</b>the signs, street names and buildings in it, and any caption you give.</li>
+      <li><b>It proposes</b>a range of years, a place, a card to stand beside, and its doubts.</li>
+      <li><b>It is mapped</b>The AI names a place; it never gives coordinates. The location comes from the project's own map.</li>
+      <li><b>You decide</b>Agree or change the year and place. Nothing joins the story until a person adds it.</li>
+    </ol>
+
+    <div class="text" style="margin-top:4rem">
+      <p class="num">Demo video · 0:55</p>
+      <h3>An example: the Women's Memorial March</h3>
+      <p>Here a visitor adds a photograph of the march, walked every 14 February since 1992 for missing and murdered Indigenous women and girls. They paste its caption and drop in the photo. The AI reads it and says what it is unsure of: it cannot tell which street this is. One click adds it, and the map draws the route from the Carnegie to Oppenheimer Park to the Japanese Language Hall.</p>
+    </div>
+    <figure class="framed">
+      <video controls preload="none" poster="docs/add-to-the-story-march-poster.png">
+        <source src="docs/add-to-the-story-march.mp4" type="video/mp4">
+        Your browser does not play this video. <a href="docs/add-to-the-story-march.mp4">Download it</a>.
+      </video>
+      <figcaption>The addition is marked as added by a visitor, read by AI, and not checked by the project.</figcaption>
+    </figure>
+    <div class="grid3">
+      <figure class="framed">
+        <a href="docs/deck-images/board/08a-add-panel.jpg"><img src="docs/deck-images/board/08a-add-panel.jpg" alt="The Add to the story panel open beside the map." loading="lazy"></a>
+        <figcaption>The panel: drop a file anywhere, choose one, or write.</figcaption>
+      </figure>
+      <figure class="framed">
+        <a href="docs/deck-images/board/10c-read-and-placed.jpg"><img src="docs/deck-images/board/10c-read-and-placed.jpg" alt="The AI's reading of a photograph beside the map, which has moved to the proposed place." loading="lazy"></a>
+        <figcaption>Read and placed: what it is, the years, the place, and what is uncertain.</figcaption>
+      </figure>
+      <figure class="framed">
+        <a href="docs/deck-images/board/10d-added.jpg"><img src="docs/deck-images/board/10d-added.jpg" alt="The photograph shown on its card in the story after being added." loading="lazy"></a>
+        <figcaption>Added: on the card whose time it falls in, under the visitor's name.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="collective" class="wash">
+  <div class="wrap">
+    <div class="text">
+      <p class="num">07</p>
+      <h2>Towards a collective memory</h2>
+      <p>Each small dot is something a person added to a card. With enough of them, a new chapter appears on the line, made from memories: one the archive never had.</p>
+    </div>
+    <figure class="scroll">
+      <a href="docs/collective-d9.svg"><img src="docs/collective-d9.svg" alt="The seven chapters on one line, with columns of small dots above each card for added documents and memories, and a new chapter appearing between chapters 3 and 4." loading="lazy"></a>
+    </figure>
+
+    <div class="text" style="margin-top:4rem">
+      <h3>Who might add, and where</h3>
+      <p>Each group would add in different places: residents' associations in the recent chapters, a historical society in the early ones, Japanese Canadian groups around 1942, Host Nations before the story even starts. Together they fill what any one of them leaves thin.</p>
+    </div>
+    <figure class="scroll">
+      <a href="docs/stakeholders/sheet.svg"><img src="docs/stakeholders/sheet.svg" alt="Seven rows, one for each kind of community group, showing where on the timeline each might add, and a combined row below with every addition on one line." loading="lazy"></a>
+    </figure>
+    <p class="note">This drawing is a speculation. The groups are real; the counts are imagined. None of these organizations has taken part in or endorsed the project.</p>
+  </div>
+</section>
+
+<section id="bias">
+  <div class="wrap">
+    <div class="text">
+      <p class="num">08</p>
+      <h2>Embedded bias</h2>
+    </div>
+    <p class="label">The bias present in historical archives</p>
+    <div class="cols four">
+      <div><h3>It is written by those in power.</h3><p>Officials, the press and owners made the record; residents made 7 of 209 sources. It begins at the mill in 1865, leaving the land's First Nations at its edges.</p></div>
+      <div><h3>Men are present, women are absent.</h3><p>The record is full of men. Women appear rarely and seldom by name, though they lived and worked here too.</p></div>
+      <div><h3>It sees people through the systems that governed them.</h3><p>It records who owned a building. Residents appear when they are regulated: Chinese, Japanese and Black residents through head taxes, riot damage, property seizures and the clearing of Hogan's Alley.</p></div>
+      <div><h3>Not everyone can reach it.</h3><p>Reading-room hours, distance, ID rules, fees, an English-only catalogue and missing digitization keep out the very people the record describes.</p></div>
+    </div>
+    <p class="label">How AI can help</p>
+    <div class="cols three-c open">
+      <div><h3>It opens the archive.</h3><p>It pulls maps, photographs and reports together and places them on one map and timeline, online and in plain language.</p></div>
+      <div><h3>It lets residents add their own record.</h3><p>Anyone can contribute a story, photo or memory. The AI places it in time and on the map, in the person's own words, without correcting or retelling it.</p></div>
+      <div><h3>It is honest about what's missing.</h3><p>It says what a record shows and what it doesn't, names its doubt, and never invents what isn't there. A person decides what is added.</p></div>
+    </div>
+    <p class="note">One caution: the AI learned from records like these, so it can repeat their gaps. That is why a person always decides.</p>
+  </div>
+</section>
+
+<section id="close" class="wash">
+  <div class="wrap">
+    <p class="num">Conclusion</p>
+    <div class="text">
+      <p class="big">13,412 rooms, and about half of them gone. The map shows where the rooms were. The tool is for the people who lived in them to say what they were.</p>
+    </div>
+    <blockquote style="margin-top:3rem">
+      “It matters what stories we tell to tell other stories with.”
+      <footer>Donna Haraway, <cite>Staying with the Trouble</cite>, 2016</footer>
+    </blockquote>
+    <div class="actions" style="margin-top:3rem">
+      <a class="btn primary" href="https://bridgettekelly07.github.io/sro_dtes_visualization/" target="_blank" rel="noopener">Open the tool ↗</a>
+      <a class="btn" href="https://github.com/bridgettekelly07/sro_dtes_visualization" target="_blank" rel="noopener">Source code ↗</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div>
+      <p><strong>Room in the Record</strong> · Bridgette Kelly · M.Arch Studio IV, December 2026</p>
+      <p>Tool: <a href="https://bridgettekelly07.github.io/sro_dtes_visualization/">bridgettekelly07.github.io/sro_dtes_visualization</a><br>
+      Code: <a href="https://github.com/bridgettekelly07/sro_dtes_visualization">github.com/bridgettekelly07/sro_dtes_visualization</a></p>
+    </div>
+    <div>
+      <p>Archival photographs: City of Vancouver Archives (CVA 1184-3344, Jack Lindsay; CVA 99-187, Stuart Thomson; CVA 354-322, Vancouver Fire Department; LGN 1045; CVA 256-02.03), with others from the Vancouver Public Library and Wikimedia Commons as credited in the tool's sources.</p>
+      <p>All diagrams and screenshots by the author. The AI features use Claude by Anthropic.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
